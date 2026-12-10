@@ -1,96 +1,122 @@
+# Smart Helmet with LoRa Telemetry and Fall Detection
 
-# Smart Helmet for Underground Mining
+This repository contains the firmware and evaluation resources associated with the research article:
 
-## Project Overview
+**Design and Experimental Validation of a Smart Helmet with LoRa Telemetry and Finite State Machine-Based Fall Detection for Underground Mining**
 
-This repository contains the node-side firmware and technical documentation for a smart helmet prototype designed for underground mining environments. The system uses an ESP32-S3 microcontroller and LoRa communication to transmit sensor measurements and fall-detection status.
+## Repository Structure
 
-The firmware integrates the following sensors and modules:
-
-- MPU6050 inertial measurement unit (IMU).
-- BMP280 barometric pressure sensor.
-- AHT20 temperature and humidity sensor.
-- VL53L0X time-of-flight distance sensor.
-- MQ-7 gas sensor.
-- SX1278 LoRa transceiver operating at 433 MHz.
-
-## Repository Contents
-
-The repository includes:
-
-- **Node firmware:** ESP32-S3 application source code.
-- **Sensor interfaces:** Drivers and routines for the connected sensors.
-- **LoRa communication:** Node-side transmission and packet-handling routines.
-- **Fall detection:** Finite State Machine (FSM) implementation in `src/main.cpp`.
-- **PlatformIO configuration:** Project environment and library dependencies.
-
-**Gateway availability:** The gateway firmware used during the experimental campaign is not included as a separate, buildable project in this repository. Consequently, this repository provides the node-side implementation but does not provide all the software required to reproduce the complete communication system independently.
-
-## Fall Detection Logic
-
-The embedded FSM uses a sequence of inertial conditions to identify a potential fall:
-
-1. Free-fall candidate: resultant acceleration below 0.70 g.
-2. Impact detection: resultant acceleration above 2.50 g within a 2 s window.
-3. Stillness confirmation: acceleration between 0.60 and 1.40 g and angular speed below 30 deg/s for 2 s.
-4. Reset timeout: 12 s.
-5. Fall status duration: 30 s.
-
-The node starts in `PRUEBAS` mode. Normal operation requires the `ACCION:RUN` command, provided that the IMU is available.
-
-## Hardware and Software
-
-- Microcontroller: ESP32-S3 N16R8.
-- Radio module: SX1278, 433 MHz.
-- Development framework: Arduino.
-- Build environment: PlatformIO.
-- Programming language: C/C++.
-
-The PlatformIO environment is defined in `platformio.ini`. Verify that the selected board configuration matches the hardware used before building or uploading the firmware.
-
-## Build Instructions
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/Mario8597/smart-helmet-esp32s3-lora.git
-cd smart-helmet-esp32s3-lora
+```text
+smart-helmet-esp32s3-lora/
+├── README.md
+├── platformio.ini
+├── include/
+├── src/
+├── gateway/
+│   ├── platformio.ini
+│   └── src/
+│       └── main.cpp
+└── analysis/
+    ├── EvaluarCaidas.py
+    ├── data/
+    │   └── datos_maestro_200_ensayos.csv
+    └── results/
+        └── resultados_por_ensayo.csv
 ```
 
-### 2. Open the project
+## Hardware
 
-Open the repository folder in Visual Studio Code with the PlatformIO extension installed.
+The smart helmet prototype is based on an ESP32-S3 N16R8 microcontroller and an SX1278 LoRa transceiver operating at 433 MHz.
 
-### 3. Build the firmware
+The sensing subsystem includes:
 
-Run the following command from the project directory:
+- MPU6050 inertial measurement unit.
+- BMP280 pressure sensor.
+- AHT20 temperature and humidity sensor.
+- VL53L0X time-of-flight sensor.
+- MQ-7 gas sensor.
+
+The gateway uses an ESP32-based receiver with an SX1278 LoRa interface.
+
+## Firmware
+
+### Helmet Node
+
+The main firmware is located in the repository root.
+
+It implements sensor acquisition, LoRa transmission, and an embedded finite state machine (FSM) for fall detection.
+
+The embedded FSM uses the following conditions:
+
+- Fall candidate: acceleration magnitude below 0.70 g.
+- Impact detection: acceleration magnitude above 2.50 g within a 2 s window.
+- Stillness confirmation: acceleration magnitude between 0.60 g and 1.40 g, with angular velocity below 30 °/s for 2 s.
+- Reset timeout: 12 s.
+- Fall status duration: 30 s.
+
+The firmware starts in `PRUEBAS` mode. The command `ACCION:RUN` is required to activate normal operation.
+
+### LoRa Gateway
+
+The gateway firmware is provided as an independent PlatformIO project in the `gateway/` directory.
+
+It receives LoRa packets and forwards the decoded information through the serial interface.
+
+## Building the Firmware
+
+Both firmware projects require PlatformIO.
+
+**Helmet node:**
 
 ```bash
 pio run
 ```
 
-PlatformIO will resolve the dependencies specified in `platformio.ini` and attempt to compile the firmware.
+Run this command from the repository root.
 
-### 4. Upload the firmware
-
-Connect the ESP32-S3 board and select the appropriate serial port.
+**Gateway:**
 
 ```bash
-pio run --target upload
+cd gateway
+pio run
 ```
 
-### 5. Open the serial monitor
+Run this command from the `gateway/` directory.
+
+## Fall Detection Evaluation
+
+The offline evaluation resources are located in `analysis/`.
+
+- `data/datos_maestro_200_ensayos.csv`: labelled dataset used for the evaluation.
+- `EvaluarCaidas.py`: Python evaluation script.
+- `results/resultados_por_ensayo.csv`: per-trial evaluation results.
+
+The evaluation dataset contains 200 labelled trials, comprising fall and non-fall records.
+
+Python dependencies include:
 
 ```bash
-pio device monitor --baud 115200
+pip install numpy pandas
 ```
 
-## Experimental Data and Reproducibility
+Run the evaluation script from the `analysis/` directory:
 
-The repository provides access to the node firmware and its embedded fall-detection logic. However, some experimental records and system components are not included, including the original radio transmission logs, gateway firmware project, individual ToF measurement trials and complete battery discharge traces.
+```bash
+python EvaluarCaidas.py
+```
 
-Therefore, the published source code supports inspection of the node implementation, but does not by itself enable full reproduction of every experimental result.
+## Experimental Scope and Limitations
+
+The reported underground communication measurements were obtained in a mine area previously verified as non-explosive.
+
+The prototype has not been certified for use in potentially explosive atmospheres. Compliance with IEC 60079 requirements and formal electromagnetic compatibility assessment have not been demonstrated.
+
+The offline fall detection results should not be interpreted as real-time performance measurements of the embedded detector.
+
+The repository does not include the original raw LoRa field logs or complete battery discharge records.
 
 ## Repository
+
+Source code and evaluation resources:
 
 https://github.com/Mario8597/smart-helmet-esp32s3-lora
